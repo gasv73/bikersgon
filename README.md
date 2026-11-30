@@ -35,3 +35,10 @@ Sin errores JS durante importación de los dos GPX del usuario y dos KMZ derivad
 - Umbral de pausa sintético: 40 s no cuenta, 41 s sí. Reproducción comprobada con evento de 5 s. Exportación XML/lectura de vuelta comprobada con coordenadas de KMZ.
 
 Los valores pueden diferir del análisis preliminar anterior por los filtros y umbrales nuevos.
+
+
+## v0.2.0 Android
+
+Reproducción Google Maps normal/híbrido con eventos de 5 s. El WebM sigue siendo esquemático; no exporta imágenes Google. Configurar Maps SDK for Android, billing, clave restringida a cl.bikersgon y SHA-1 de firma. Guardar como secreto Actions MAPS_API_KEY. Opcionalmente usar BIKERSGON_DEBUG_KEYSTORE con base64 de firma debug estable (alias androiddebugkey, contraseñas android); si no, el runner puede cambiar de firma. No publicar claves ni keystores.
+
+Caducidad: 15 días exactos desde UTC de compilación. Validación de fecha HTTPS externa y reloj monotónico durante el mismo arranque. Tras reinicio requiere Internet. No depende del reloj manual del teléfono; no es protección contra APK alterado. Guardar registros antes del vencimiento.
