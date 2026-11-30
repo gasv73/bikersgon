@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'cl.bikersgon'
+    compileSdk 35
+    defaultConfig { applicationId 'cl.bikersgon'; minSdk 26; targetSdk 35; versionCode 1; versionName '0.1.0' }
+    buildTypes {
+        debug { buildConfigField 'boolean', 'TEST_IMPORT', 'true' }
+        release { buildConfigField 'boolean', 'TEST_IMPORT', 'false'; minifyEnabled false }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
