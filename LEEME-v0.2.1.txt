@@ -1,0 +1,14 @@
+BIKERSGON v0.2.1 — paquete incremental Android
+Base GitHub: 305014dd13101d89ca64ed6efff41b3a21071573
+
+Cambios:
+- Encabezado: casco integral PNG, fechas separadas, espacio reservado para barras del sistema mediante insets en un contenedor nativo.
+- GPS: servicio foreground de tipo location, iniciado desde la actividad visible, notificación persistente con acción Detener registro (si se permite mostrar notificaciones), GPS y sensores independientes de la WebView.
+- Guarda las muestras en archivos JSONL privados por sesión; la última sesión se recupera al volver a abrir la app y se analiza al detener. Exportar XML para conservar y compartir. Los registros anteriores permanecen localmente, pero aún no existe pantalla de historial.
+- Al vencimiento de la prueba se detiene el servicio y se conservan las muestras. Se mantienen las fechas de compilación y vencimiento incorporadas al APK.
+- No reinicia automáticamente el registro tras una detención forzada, reinicio o muerte del proceso. Una política de batería del fabricante puede interrumpirlo. Las muestras ya escritas se recuperan mientras no se borren los datos de la app.
+- No altera el motor de análisis, Google Maps ni su configuración de clave/firma.
+
+Validaciones: reconstrucción de los archivos base y cotejo de SHA Git con repositorio; PNG y manifiesto XML válidos; prueba de interfaz con puente Android simulado en Chromium (inicio, contador, detención y análisis). Falta compilar en GitHub Actions y probar el GPS real en Android con pantalla apagada.
+
+Instalación: actualizar main por fast-forward, aplicar este ZIP sobre la raíz del repositorio, confirmar y subir. No se requiere base64 ni generar otro token. Si Android no permite actualizar por firma distinta, exportar datos antes de desinstalar.
