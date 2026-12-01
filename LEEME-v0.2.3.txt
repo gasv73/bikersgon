@@ -1,0 +1,6 @@
+Bikersgon v0.2.3 — análisis de detenciones
+- Mantiene el almacenamiento, recuperación y captura de v0.2.2.
+- Pausa mínima estrictamente superior a 40 s. Agrupación de candidatos cercanos (350 m, hasta 10 min entre fragmentos), solo si no se identifica conducción sostenida. <10 km/h es indicio de caminata, no prueba; cambios de rumbo bruscos reinician la evidencia de conducción. Reanudación entre candidatos: avance neto >=250 m, trayectoria coherente (>=72% de eficiencia) y velocidad filtrada >=25 km/h por 15 s, o 35 s de desplazamiento consistente >=10 km/h. Parámetros experimentales, no clasificación garantizada.
+- Detención breve y dispersa en trayectoria casi recta se clasifica como tránsito probable; se excluye del total de pausas y puede recuperarse. Peajes no se identifican por cartografía. Cada clasificación se puede corregir desde el detalle; se guarda localmente por identidad de archivo/ruta.
+- Nombre de archivo visible, botón mapa real (Google Maps requiere clave y conexión), mapa con velocidades filtradas y consulta de punto, zoom sobre evento, datos de pausa (horas, coordenadas, velocidades, cambios de rumbo, puntos GPS, tiempo sin muestras). La grabación no se altera.
+- Validar la clasificación con rutas reales; GPS disperso no prueba inmovilidad. No se incluye video satelital exportado ni se cambia la caducidad.
