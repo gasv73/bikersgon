@@ -1,0 +1,23 @@
+BIKERSGON v0.2.2 — Solo cambios
+Base verificada: c855446870770ec550408fd58300b263fbdfb53e (v0.2.1).
+Descomprimir en la raíz del repositorio. No borra archivos de datos del teléfono.
+
+NOVEDADES
+- Notificación de captura: casco monocromático, logo, cronómetro, kilómetros estimados y puntos; sin velocidad. Finalizar exige confirmación.
+- Historial Mis rutas: archivos privados persistentes, listado con fecha, distancia y duración, análisis posterior, renombrar, eliminar con confirmación. Las rutas JSONL de v0.2.1 siguen siendo legibles. XML original exportable con GPS y muestras de sensores; GPX, KML, KMZ y video esquemático disponibles después de abrir la ruta.
+- Captura GPS y sensores: servicio en primer plano, diario GPS y diario IMU separado, frecuencia objetivo de 20 Hz; sincronización a disco cada 5 s. XML se genera al finalizar y también se puede regenerar desde el diario. Una pérdida de energía puede afectar las últimas muestras aún no sincronizadas. No desinstalar la app para actualizar: Android elimina su almacenamiento privado.
+- Estado de ruta abierta persistente; al reiniciar, BOOT_COMPLETED intenta iniciar el servicio GPS si existe una ruta pendiente y se concedió ubicación en segundo plano. El primer desbloqueo y la validación de la hora externa pueden ser necesarios. Si la hora no puede validarse, se reintenta; no se graba hasta validarla. Si Android bloquea el arranque o se fuerza la detención, abrir Bikersgon y pulsar Reanudar ruta. Se conserva el UUID y se crea un nuevo segmento sin unir el recorrido desconocido. No reanuda una ruta finalizada. Para activar: permisos de la aplicación > Ubicación > Permitir siempre (precisa). La notificación requiere su permiso en Android 13+.
+- Velocidades: máximos por episodios, descenso configurable de 30 km/h durante 60 s por defecto. Picos filtrados anteriores conservados en resumen y XML depurado. No usa cartografía para clasificar autopistas.
+- Curvas: tres eventos distintos ordenados por aceleración lateral estimada; radio y giro local estimados por ventana GPS, velocidad, G e inclinación teórica. Al seleccionar un evento aparece el gráfico de inclinación teórica/estimada. GPX sin IMU muestra solo la teórica.
+- Calibración automática experimental: historial de ejes del soporte, confirmación en 3 ventanas de 10 s rectas a >=35 km/h, variación rumbo <=3 grados, ajuste progresivo o nueva referencia si supera 10 grados. Se vuelve a verificar al detenerse o después de pérdida GPS. Usa vector de rotación, curso GPS corregido por declinación y tasa de giro; requiere teléfono fijo. Los datos crudos y ejes se conservan, pero todavía no se recalculan retrospectivamente las muestras sin calibración válida. No asumir que la inclinación estimada es una medición exacta ni una recomendación para conducir.
+- Google Maps en la aplicación: satélite/híbrido inicial, traza amarilla, punto blanco, seguimiento y zoom final; evento curva amarillo. Sigue requiriendo MAPS_API_KEY y conexión. Exportación de video sigue siendo esquemática WebM; NO exporta imágenes satelitales ni MP4 todavía.
+- Caducidad de prueba: 15 días desde compilación, conservada.
+
+VALIDACIONES
+Java: análisis sintáctico JDK (no compilación Android). XML: sintaxis válida. JavaScript: node --check y pruebas de motor sobre ambos GPX originales convertidos a coordenadas/tiempos/altitud; pruebas sintéticas de caída sostenida y caída breve; exportadores comprobados en JS. No se ejecutó APK ni se probó captura, sensores, reinicio, permisos o mapas en un teléfono. El SDK Android no está disponible en este entorno; GitHub Actions debe compilar.
+
+PRUEBAS EN EL TELÉFONO
+1. Instalar encima de v0.2.1 con la misma firma; si no coincide, no desinstalar antes de exportar las rutas existentes. Permitir notificaciones y ubicación precisa; conceder Permitir siempre para recuperación tras reinicio.
+2. Grabar, salir de la app y apagar pantalla. Revisar casco y contador. Reiniciar con ruta abierta, desbloquear y tener Internet para validar hora. Verificar que los puntos continúan y que el historial mantiene una sola ruta. Finalizar desde notificación; reiniciar otra vez y comprobar que no vuelve a grabar.
+3. Abrir Mis rutas, consultar una ruta de v0.2.1 y la nueva; exportar XML original, GPX, KML, KMZ. Confirmar que se preservan los archivos.
+4. Importar los GPX de prueba. Revisar los episodios de velocidad y las tres curvas. Probar calibración en un soporte fijo con conducción normal y verificar que aparece el estado validado. Comparar después de detenerse, nunca manipular el teléfono conduciendo.

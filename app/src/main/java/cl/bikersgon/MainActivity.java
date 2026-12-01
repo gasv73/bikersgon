@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends TrialActivity {
     private WebView web;
-    private ValueCallback<Uri[]> picker; private String pendingText; private byte[] pendingVideo;
+    private ValueCallback<Uri[]> picker; private String pendingText,pendingRoute,pendingKmz; private byte[] pendingVideo;
     @Override protected void onTrialReady() {
         web=new WebView(this);
         android.widget.FrameLayout root=new android.widget.FrameLayout(this);
@@ -44,6 +44,14 @@ public class MainActivity extends TrialActivity {
         @JavascriptInterface public String appVersion(){return BuildConfig.VERSION_NAME;}
         @JavascriptInterface public String captureStatus(){return CaptureService.status(MainActivity.this);}
         @JavascriptInterface public String capturePoints(String id){return CaptureService.points(MainActivity.this,id);}
+        @JavascriptInterface public String history(){return CaptureService.history(MainActivity.this);}
+        @JavascriptInterface public void renameRoute(String id,String name){CaptureService.rename(MainActivity.this,id,name);}
+        @JavascriptInterface public void deleteRoute(String id){CaptureService.delete(MainActivity.this,id);}
+        @JavascriptInterface public boolean bootPermission(){return android.os.Build.VERSION.SDK_INT<29||checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)==PackageManager.PERMISSION_GRANTED;}
+        @JavascriptInterface public void bootSettings(){runOnUiThread(()->{if(android.os.Build.VERSION.SDK_INT==29)requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION},105);else if(android.os.Build.VERSION.SDK_INT>=30)startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));});}
+        @JavascriptInterface public void exportOriginal(String id){runOnUiThread(()->{if(!CaptureService.validId(id)||CaptureService.isActive()||pendingRoute!=null)return;pendingRoute=id;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/xml").putExtra(Intent.EXTRA_TITLE,"bikersgon-"+id.substring(0,8)+".xml");try{startActivityForResult(i,106);}catch(Exception e){pendingRoute=null;msg("No se pudo abrir exportación.");}});}
+        @JavascriptInterface public void saveKmz(String kml){runOnUiThread(()->{if(pendingKmz!=null)return;pendingKmz=kml;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/vnd.google-earth.kmz").putExtra(Intent.EXTRA_TITLE,"bikersgon.kmz");try{startActivityForResult(i,107);}catch(Exception e){pendingKmz=null;msg("No se pudo abrir exportación.");}});}
+
         @JavascriptInterface public void googleRoute(String data){
             if(!isTrialActive())return;
             if(!BuildConfig.HAS_MAPS_KEY){runOnUiThread(()->msg("Falta configurar MAPS_API_KEY en GitHub Actions y recompilar."));return;}
@@ -57,10 +65,10 @@ public class MainActivity extends TrialActivity {
         @JavascriptInterface public void start(){runOnUiThread(()->{
             if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},103);return;} startWithNotificationPermission();
         });}
-        @JavascriptInterface public void stop(){runOnUiThread(()->CaptureService.requestStop(MainActivity.this));}
+        @JavascriptInterface public void stop(){runOnUiThread(()->new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Finalizar ruta").setMessage("¿Confirmas el término de la ruta? Quedará guardada en Mis rutas.").setNegativeButton("Continuar",null).setPositiveButton("Finalizar",(d,w)->CaptureService.requestStop(MainActivity.this)).show());}
         @JavascriptInterface public void saveVideo(String base64){runOnUiThread(()->{if(pendingText!=null||pendingVideo!=null)return;try{pendingVideo=android.util.Base64.decode(base64,android.util.Base64.DEFAULT);Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("video/webm");i.putExtra(Intent.EXTRA_TITLE,"bikersgon-recorrido.webm");startActivityForResult(i,102);}catch(Exception e){pendingVideo=null;msg("No se pudo guardar el video.");}});}
         @JavascriptInterface public void save(String name,String content){runOnUiThread(()->{
-            if(pendingText!=null||pendingVideo!=null)return; pendingText=content;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(name.endsWith(".kml")?"application/vnd.google-earth.kml+xml":"application/xml");i.putExtra(Intent.EXTRA_TITLE,name);
+            if(pendingText!=null||pendingVideo!=null)return; pendingText=content;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(name.endsWith(".kml")?"application/vnd.google-earth.kml+xml":name.endsWith(".gpx")?"application/gpx+xml":"application/xml");i.putExtra(Intent.EXTRA_TITLE,name);
             try{startActivityForResult(i,102);}catch(Exception e){pendingText=null;msg("No se pudo abrir el selector de guardado");}
         });}
     }
@@ -80,10 +88,10 @@ public class MainActivity extends TrialActivity {
     void startCapture(){
         if(!isTrialActive()||CaptureService.isActive())return;
         LocationManager lm=(LocationManager)getSystemService(LOCATION_SERVICE);
-        if(!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)){msg("Activa el GPS para iniciar.");return;}
+        if(!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)&&!CaptureService.hasPending(this)){msg("Activa el GPS para iniciar.");return;}
         CaptureService.requestStart(this);
     }
     @Override protected void onTrialExpired(){CaptureService.requestStop(this);}
     @Override protected void onDestroy(){if(web!=null)web.destroy();super.onDestroy();}
-    @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==101&&picker!=null){picker.onReceiveValue(c==RESULT_OK&&d!=null&&d.getData()!=null?new Uri[]{d.getData()}:null);picker=null;}else if(r==102){String text=pendingText;byte[] video=pendingVideo;pendingText=null;pendingVideo=null;if(c==RESULT_OK&&d!=null&&(text!=null||video!=null)){try(OutputStream o=getContentResolver().openOutputStream(d.getData())){if(o==null)throw new Exception();o.write(video!=null?video:text.getBytes(StandardCharsets.UTF_8));msg("Archivo guardado.");}catch(Exception e){msg("No se pudo guardar el archivo.");}}}}
+    @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==106){String id=pendingRoute;pendingRoute=null;if(c==RESULT_OK&&d!=null&&id!=null){Uri u=d.getData();new Thread(()->{try(OutputStream o=getContentResolver().openOutputStream(u)){if(o==null)throw new Exception();RouteArchive.xml(this,id,o);runOnUiThread(()->msg("XML original guardado."));}catch(Exception e){runOnUiThread(()->msg("No se pudo exportar XML: "+e.getMessage()));}},"export-route").start();}return;}if(r==107){String k=pendingKmz;pendingKmz=null;if(c==RESULT_OK&&d!=null&&k!=null){try(OutputStream o=getContentResolver().openOutputStream(d.getData());java.util.zip.ZipOutputStream z=new java.util.zip.ZipOutputStream(o)){z.putNextEntry(new java.util.zip.ZipEntry("doc.kml"));z.write(k.getBytes(StandardCharsets.UTF_8));z.closeEntry();msg("KMZ guardado.");}catch(Exception e){msg("No se pudo guardar KMZ.");}}return;}if(r==101&&picker!=null){picker.onReceiveValue(c==RESULT_OK&&d!=null&&d.getData()!=null?new Uri[]{d.getData()}:null);picker=null;}else if(r==102){String text=pendingText;byte[] video=pendingVideo;pendingText=null;pendingVideo=null;if(c==RESULT_OK&&d!=null&&(text!=null||video!=null)){try(OutputStream o=getContentResolver().openOutputStream(d.getData())){if(o==null)throw new Exception();o.write(video!=null?video:text.getBytes(StandardCharsets.UTF_8));msg("Archivo guardado.");}catch(Exception e){msg("No se pudo guardar el archivo.");}}}}
 }
