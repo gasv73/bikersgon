@@ -16,6 +16,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Validar JavaScript
+        run: |
+          python3 - <<'PYJS' > /tmp/bikersgon-inline.js
+          import re
+          from pathlib import Path
+          print(re.search(r'<script>\s*([\s\S]*?)</script>',Path('app/src/main/assets/index.html').read_text()).group(1))
+          PYJS
+          node --check /tmp/bikersgon-inline.js
       - name: Validar codigo y recursos
         run: gradle :app:compileDebugJavaWithJavac --no-daemon
       - name: Verificar firma permanente antes de publicar
@@ -32,6 +40,7 @@ jobs:
           KEYFILE="$RUNNER_TEMP/bikersgon.keystore"
           printf '%s' "$DEBUG_KEYSTORE" | base64 -d > "$KEYFILE"
           ACTUAL=$(LC_ALL=C keytool -list -v -keystore "$KEYFILE" -storepass android -alias androiddebugkey | awk '/SHA1:/{print $2;exit}')
+          test "$EXPECTED_SHA1" = "73:3E:CE:E9:56:E5:EC:AF:A1:86:DE:5B:BC:EE:80:D8:AB:73:DD:B4"
           test "$ACTUAL" = "$EXPECTED_SHA1"
           echo "BIKERSGON_KEYSTORE_FILE=$KEYFILE" >> "$GITHUB_ENV"
           echo "BIKERSGON_EXPECTED_SHA1=$EXPECTED_SHA1" >> "$GITHUB_ENV"
@@ -45,11 +54,11 @@ jobs:
           ACTUAL=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | awk '/Signer #1 certificate SHA-1 digest:/{print $NF;exit}' | tr '[:lower:]' '[:upper:]')
           EXPECTED=$(printf '%s' "$BIKERSGON_EXPECTED_SHA1" | tr -d ':' | tr '[:lower:]' '[:upper:]')
           test "$ACTUAL" = "$EXPECTED"
-          cp "$APK" Bikersgon-v0.2.4-pruebas.apk
+          cp "$APK" Bikersgon-v0.2.5-pruebas.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Bikersgon-v0.2.4-pruebas
-          path: Bikersgon-v0.2.4-pruebas.apk
+          name: Bikersgon-v0.2.5-pruebas
+          path: Bikersgon-v0.2.5-pruebas.apk
       - name: Limpiar clave temporal
         if: always()
         run: rm -f "$RUNNER_TEMP/bikersgon.keystore"
