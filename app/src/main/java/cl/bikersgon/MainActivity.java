@@ -50,6 +50,8 @@ public class MainActivity extends TrialActivity {
         @JavascriptInterface public String placeData(){return RoutePlaces.data(MainActivity.this);}
         @JavascriptInterface public void placeAction(String key,String action,String value){RoutePlaces.placeAction(MainActivity.this,key,action,value);}
         @JavascriptInterface public String groupTrip(String ids){return RoutePlaces.group(MainActivity.this,ids);}
+        @JavascriptInterface public String groupTripManual(String ids){if(transferring||CaptureService.isActive()||CaptureService.hasPending(MainActivity.this))return "";return RoutePlaces.group(MainActivity.this,ids,true);}
+        @JavascriptInterface public void requestManualCandidates(int seq,String id){new Thread(()->{String choices=RoutePlaces.manualCandidates(MainActivity.this,id);runOnUiThread(()->js("nativeManualCandidates("+seq+","+JSONObject.quote(choices)+")"));},"manual-continuation").start();}
         @JavascriptInterface public String history(){return CaptureService.history(MainActivity.this);}
         @JavascriptInterface public String transferState(){JSONObject o=new JSONObject();try{o.put("seq",transferSeq);o.put("percent",transferPercent);o.put("phase",transferPhase);o.put("page",transferPage);o.put("message",transferMessage);}catch(Exception ignored){}return o.toString();}
         @JavascriptInterface public void requestHistory(int seq){new Thread(()->{String rows;try{rows=CaptureService.history(MainActivity.this);}catch(Exception e){rows="null";}final String data=rows,places=RoutePlaces.data(MainActivity.this);runOnUiThread(()->js("nativeHistory("+seq+","+JSONObject.quote(data)+","+JSONObject.quote(places)+")"));},"history-read").start();}

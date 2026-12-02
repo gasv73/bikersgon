@@ -8,7 +8,7 @@ final class RouteArchive {
     static void xml(Context c,String id,OutputStream out)throws IOException{
         if(!CaptureService.validId(id)||!CaptureService.file(c,id).isFile())throw new IOException("Ruta no encontrada");
         BufferedWriter w=new BufferedWriter(new OutputStreamWriter(out,StandardCharsets.UTF_8));
-        w.write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bikersgon version=\"0.2.7\" speedUnit=\"km/h\" start=\""+RouteTransfer.start(c,id,0)+"\" name=\""+RouteTransfer.escape(RouteTransfer.displayTitle(c,id))+"\">\n<recorrido>\n");
+        w.write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bikersgon version=\"0.3\" speedUnit=\"km/h\" start=\""+RouteTransfer.start(c,id,0)+"\" name=\""+RouteTransfer.escape(RouteTransfer.displayTitle(c,id))+"\">\n<recorrido>\n");
         rows(w,CaptureService.file(c,id),"point");w.write("</recorrido>\n<sensores frecuenciaObjetivoHz=\"20\">\n");
         if(CaptureService.imu(c,id).isFile())rows(w,CaptureService.imu(c,id),"sample");w.write("</sensores>\n</bikersgon>\n");w.flush();
     }
