@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application android:label="Bikersgon" android:icon="@mipmap/ic_bikersgon_launcher" android:roundIcon="@mipmap/ic_bikersgon_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
         <meta-data android:name="com.google.android.geo.API_KEY" android:value="${mapsApiKey}" />
-        <receiver android:name=".BootReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>
+        <receiver android:name=".JourneyReminder" android:exported="false"/><receiver android:name=".BootReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>
         <service android:name=".CaptureService" android:exported="false" android:foregroundServiceType="location" android:stopWithTask="false" />
         <activity android:name=".FinishRouteActivity" android:exported="false" android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar" android:excludeFromRecents="true" />
         <activity android:name=".GoogleRouteActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
