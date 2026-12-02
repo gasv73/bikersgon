@@ -54,11 +54,11 @@ jobs:
           ACTUAL=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | awk '/Signer #1 certificate SHA-1 digest:/{print $NF;exit}' | tr '[:lower:]' '[:upper:]')
           EXPECTED=$(printf '%s' "$BIKERSGON_EXPECTED_SHA1" | tr -d ':' | tr '[:lower:]' '[:upper:]')
           test "$ACTUAL" = "$EXPECTED"
-          cp "$APK" Bikersgon-v0.3.1-pruebas.apk
+          cp "$APK" Bikersgon-v0.3.2-pruebas.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Bikersgon-v0.3.1-pruebas
-          path: Bikersgon-v0.3.1-pruebas.apk
+          name: Bikersgon-v0.3.2-pruebas
+          path: Bikersgon-v0.3.2-pruebas.apk
       - name: Limpiar clave temporal
         if: always()
         run: rm -f "$RUNNER_TEMP/bikersgon.keystore"

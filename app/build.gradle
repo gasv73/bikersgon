@@ -4,7 +4,7 @@ def mapsKey = System.getenv('MAPS_API_KEY') ?: ''
 android {
     namespace 'cl.bikersgon'
     compileSdk 35
-    defaultConfig { applicationId 'cl.bikersgon'; minSdk 26; targetSdk 35; versionCode 11; versionName '0.3.1' }
+    defaultConfig { applicationId 'cl.bikersgon'; minSdk 26; targetSdk 35; versionCode 12; versionName '0.3.2' }
     defaultConfig {
         manifestPlaceholders = [mapsApiKey: mapsKey]
         buildConfigField 'long', 'BUILD_UTC_MS', builtAt.toString() + 'L'
