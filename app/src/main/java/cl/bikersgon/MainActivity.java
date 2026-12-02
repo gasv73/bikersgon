@@ -32,7 +32,7 @@ public class MainActivity extends TrialActivity {
         setContentView(root);root.post(root::requestApplyInsets);
         WebSettings s=web.getSettings(); s.setJavaScriptEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(true); s.setDomStorageEnabled(true); s.setAllowFileAccessFromFileURLs(false); s.setAllowUniversalAccessFromFileURLs(false);
         web.addJavascriptInterface(new Bridge(),"NativeBikersgon");
-        web.setWebViewClient(new WebViewClient(){ @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;} });
+        StreetTiles.init(this);web.setWebViewClient(new WebViewClient(){ @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;} @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return StreetTiles.get(r.getUrl());} });
         web.setWebChromeClient(new WebChromeClient(){ @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){
             if(!BuildConfig.TEST_IMPORT){cb.onReceiveValue(null);return true;} if(picker!=null)picker.onReceiveValue(null);picker=cb;
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");try{startActivityForResult(i,101);}catch(Exception e){picker.onReceiveValue(null);picker=null;}return true;
@@ -63,14 +63,15 @@ public class MainActivity extends TrialActivity {
         @JavascriptInterface public void continueRoute(){runOnUiThread(()->CaptureService.continueRoute(MainActivity.this));}
         @JavascriptInterface public void backupRoutes(){runOnUiThread(()->transferPicker(false));}
         @JavascriptInterface public void restoreRoutes(){runOnUiThread(()->transferPicker(true));}
+        @JavascriptInterface public boolean hasGoogleMap(){return BuildConfig.HAS_MAPS_KEY;}
         @JavascriptInterface public void googleRoute(String data){
             if(!isTrialActive())return;
-            if(!BuildConfig.HAS_MAPS_KEY){runOnUiThread(()->msg("Falta configurar MAPS_API_KEY en GitHub Actions y recompilar."));return;}
-            if(data==null||data.length()>20000000){runOnUiThread(()->msg("Ruta demasiado extensa."));return;}
+            if(!BuildConfig.HAS_MAPS_KEY){runOnUiThread(()->mapError("Google Maps no configurado. Usa el mapa real OpenStreetMap."));return;}
+            if(data==null||data.length()>20000000){runOnUiThread(()->mapError("Ruta demasiado extensa."));return;}
             try {
                 try(java.io.FileOutputStream o=new java.io.FileOutputStream(new java.io.File(getCacheDir(),"google-route.json"))){o.write(data.getBytes(StandardCharsets.UTF_8));}
-                runOnUiThread(()->{if(isTrialActive()&&!CaptureService.isActive())startActivity(new Intent(MainActivity.this,GoogleRouteActivity.class));else msg("Detén el registro antes de reproducir.");});
-            }catch(Exception e){runOnUiThread(()->msg("No se pudo preparar el mapa."));}
+                runOnUiThread(()->{if(isTrialActive()&&!CaptureService.isActive())startActivity(new Intent(MainActivity.this,GoogleRouteActivity.class));else mapError("Detén el registro antes de reproducir.");});
+            }catch(Exception e){runOnUiThread(()->mapError("No se pudo preparar el mapa."));}
         }
         @JavascriptInterface public boolean testImport(){return BuildConfig.TEST_IMPORT;}
         @JavascriptInterface public void start(){runOnUiThread(()->{
@@ -87,6 +88,7 @@ public class MainActivity extends TrialActivity {
     private void transferUpdate(String page,String phase,String message){transferPercent="busy".equals(phase)?-1:"success".equals(phase)?100:-1;transferPage=page;transferPhase=phase;transferMessage=message;transferSeq++;js("nativeTransferChanged()");}
     private long documentSize(Uri uri){try(android.database.Cursor q=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.SIZE},null,null,null)){if(q!=null&&q.moveToFirst()&&!q.isNull(0))return q.getLong(0);}catch(Exception ignored){}return -1;}
     private String displayName(Uri uri){try(android.database.Cursor q=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){if(q!=null&&q.moveToFirst()){String s=q.getString(0);if(s!=null&&!s.isEmpty())return s;}}catch(Exception ignored){}return "archivo XML / ZIP";}
+    private void mapError(String s){js("nativeMapMessage("+JSONObject.quote(s)+")");android.widget.Toast.makeText(this,s,android.widget.Toast.LENGTH_LONG).show();}
     void js(String s){if(web!=null)web.evaluateJavascript(s,null);} void msg(String s){js("nativeMessage("+JSONObject.quote(s)+")");}
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){
         super.onRequestPermissionsResult(r,p,g);
