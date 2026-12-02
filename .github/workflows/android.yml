@@ -16,19 +16,40 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Restaurar firma de pruebas (opcional)
+      - name: Validar codigo y recursos
+        run: gradle :app:compileDebugJavaWithJavac --no-daemon
+      - name: Verificar firma permanente antes de publicar
         env:
           DEBUG_KEYSTORE: ${{ secrets.BIKERSGON_DEBUG_KEYSTORE }}
+          EXPECTED_SHA1: ${{ vars.BIKERSGON_SIGNING_SHA1 }}
         run: |
-          if [ -n "$DEBUG_KEYSTORE" ]; then
-            mkdir -p "$HOME/.android"
-            printf '%s' "$DEBUG_KEYSTORE" | base64 -d > "$HOME/.android/debug.keystore"
+          set -eu
+          if [ -z "$DEBUG_KEYSTORE" ] || [ -z "$EXPECTED_SHA1" ]; then
+            echo "::error::Falta clave o huella permanente. No se publicara un APK incompatible."
+            exit 1
           fi
-      - run: gradle :app:assembleDebug :app:signingReport --no-daemon
+          umask 077
+          KEYFILE="$RUNNER_TEMP/bikersgon.keystore"
+          printf '%s' "$DEBUG_KEYSTORE" | base64 -d > "$KEYFILE"
+          ACTUAL=$(LC_ALL=C keytool -list -v -keystore "$KEYFILE" -storepass android -alias androiddebugkey | awk '/SHA1:/{print $2;exit}')
+          test "$ACTUAL" = "$EXPECTED_SHA1"
+          echo "BIKERSGON_KEYSTORE_FILE=$KEYFILE" >> "$GITHUB_ENV"
+          echo "BIKERSGON_EXPECTED_SHA1=$EXPECTED_SHA1" >> "$GITHUB_ENV"
+      - name: Compilar y verificar firma del APK
         env:
           MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Bikersgon-v0.2.3-pruebas.apk
+        run: |
+          set -eu
+          gradle :app:assembleDebug :app:signingReport --no-daemon
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          ACTUAL=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | awk '/Signer #1 certificate SHA-1 digest:/{print $NF;exit}' | tr '[:lower:]' '[:upper:]')
+          EXPECTED=$(printf '%s' "$BIKERSGON_EXPECTED_SHA1" | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          test "$ACTUAL" = "$EXPECTED"
+          cp "$APK" Bikersgon-v0.2.4-pruebas.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Bikersgon-v0.2.3-pruebas
-          path: Bikersgon-v0.2.3-pruebas.apk
+          name: Bikersgon-v0.2.4-pruebas
+          path: Bikersgon-v0.2.4-pruebas.apk
+      - name: Limpiar clave temporal
+        if: always()
+        run: rm -f "$RUNNER_TEMP/bikersgon.keystore"

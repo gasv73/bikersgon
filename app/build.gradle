@@ -4,15 +4,16 @@ def mapsKey = System.getenv('MAPS_API_KEY') ?: ''
 android {
     namespace 'cl.bikersgon'
     compileSdk 35
-    defaultConfig { applicationId 'cl.bikersgon'; minSdk 26; targetSdk 35; versionCode 5; versionName '0.2.3' }
+    defaultConfig { applicationId 'cl.bikersgon'; minSdk 26; targetSdk 35; versionCode 6; versionName '0.2.4' }
     defaultConfig {
         manifestPlaceholders = [mapsApiKey: mapsKey]
         buildConfigField 'long', 'BUILD_UTC_MS', builtAt.toString() + 'L'
         buildConfigField 'long', 'TRIAL_END_UTC_MS', (builtAt + 15L * 86400000L).toString() + 'L'
         buildConfigField 'boolean', 'HAS_MAPS_KEY', (!mapsKey.isEmpty()).toString()
     }
+    signingConfigs { if (System.getenv('BIKERSGON_KEYSTORE_FILE')) { permanent { storeFile file(System.getenv('BIKERSGON_KEYSTORE_FILE')); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } } }
     buildTypes {
-        debug { buildConfigField 'boolean', 'TEST_IMPORT', 'true' }
+        debug { if (System.getenv('BIKERSGON_KEYSTORE_FILE')) signingConfig signingConfigs.permanent; buildConfigField 'boolean', 'TEST_IMPORT', 'true' }
         release { buildConfigField 'boolean', 'TEST_IMPORT', 'false'; minifyEnabled false }
     }
     buildFeatures { buildConfig true }
