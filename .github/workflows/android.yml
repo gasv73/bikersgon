@@ -1,4 +1,4 @@
-name: Bikersgon - APK de pruebas
+name: Bikersgon - APK
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -24,6 +24,7 @@ jobs:
           print(re.search(r'<script>\s*([\s\S]*?)</script>',Path('app/src/main/assets/index.html').read_text()).group(1))
           PYJS
           node --check /tmp/bikersgon-inline.js
+          node --check app/src/main/assets/video-export.js
       - name: Validar codigo y recursos
         run: gradle :app:compileDebugJavaWithJavac --no-daemon
       - name: Verificar firma permanente antes de publicar
@@ -54,11 +55,11 @@ jobs:
           ACTUAL=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | awk '/Signer #1 certificate SHA-1 digest:/{print $NF;exit}' | tr '[:lower:]' '[:upper:]')
           EXPECTED=$(printf '%s' "$BIKERSGON_EXPECTED_SHA1" | tr -d ':' | tr '[:lower:]' '[:upper:]')
           test "$ACTUAL" = "$EXPECTED"
-          cp "$APK" Bikersgon-v0.3.3-pruebas.apk
+          cp "$APK" Bikersgon-v0.3.4.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Bikersgon-v0.3.3-pruebas
-          path: Bikersgon-v0.3.3-pruebas.apk
+          name: Bikersgon-v0.3.4
+          path: Bikersgon-v0.3.4.apk
       - name: Limpiar clave temporal
         if: always()
         run: rm -f "$RUNNER_TEMP/bikersgon.keystore"
